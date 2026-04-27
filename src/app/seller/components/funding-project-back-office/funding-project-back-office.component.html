@@ -1,0 +1,107 @@
+<div class="dashboard-layout">
+  <!-- MAIN CONTENT -->
+  <div class="seller-content">
+    <!-- HEADER -->
+    <div class="page-header">
+      <div>
+        <h1>Funding Projects</h1>
+        <p>Manage your funding projects</p>
+      </div>
+    </div>
+
+    <!-- LOADING -->
+    <div *ngIf="loading" class="loading">Loading projects...</div>
+
+    <div class="filters" style="margin-bottom: 1rem; text-align: left">
+      <input
+        type="text"
+        placeholder="Search by title, type or owner"
+        [(ngModel)]="searchText"
+        (input)="applyFilters()"
+        class="search-input"
+      />
+    </div>
+
+    <!-- EMPTY -->
+    <div *ngIf="!loading && projects.length === 0" class="empty-state">
+      <div class="empty-icon">🌱</div>
+      <h3>No projects yet</h3>
+    </div>
+
+    <!-- TABLE -->
+    <div *ngIf="!loading && projects.length > 0" class="table-card">
+      <table class="product-table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Type</th>
+            <th>Goal</th>
+            <th>Collected</th>
+            <th>Start</th>
+            <th>End</th>
+            <th>Status</th>
+            <th>Owner</th>
+            <th>Contributions</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let p of filteredProjects">
+            <td>
+              <strong>{{ p.titre }}</strong>
+              <div class="product-unit">
+                {{ p.description }}
+              </div>
+            </td>
+
+            <td>{{ p.type }}</td>
+
+            <td>
+              <strong>{{ p.objectif }} DT</strong>
+            </td>
+
+            <td>
+              <span class="badge"> {{ p.montantCollecte }} DT </span>
+            </td>
+
+            <td>{{ p.dateDebut | date: "shortDate" }}</td>
+
+            <td>{{ p.dateFin | date: "shortDate" }}</td>
+
+            <td>
+              <span [class]="'badge badge-' + p.statut.toLowerCase()">
+                {{ p.statut }}
+              </span>
+            </td>
+            <td>{{ p.userName }}</td>
+            <td>
+              {{ p.contributionCount || 0 }}
+            </td>
+            <td>
+              <div *ngIf="p.statut === 'PENDING'; else noActions">
+                <button
+                  class="btn btn-success btn-sm me-2"
+                  (click)="acceptProject(p.id)"
+                >
+                  ✅ Accept
+                </button>
+
+                <button
+                  class="btn btn-danger btn-sm"
+                  (click)="rejectProject(p.id)"
+                >
+                  ❌ Reject
+                </button>
+              </div>
+
+              <ng-template #noActions>
+                <span class="text-muted">-</span>
+              </ng-template>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

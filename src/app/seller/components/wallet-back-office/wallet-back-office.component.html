@@ -1,0 +1,49 @@
+<div class="dashboard-layout">
+  <!-- SIDEBAR similaire aux autres composants -->
+
+  <div class="seller-content">
+    <div class="page-header">
+      <h1>Wallets</h1>
+      <p>View all user wallets</p>
+    </div>
+
+    <div *ngIf="loading" class="loading">Loading wallets...</div>
+
+    <div class="filters" style="margin-bottom: 1rem; text-align: left">
+      <input
+        type="text"
+        placeholder="Search by user name or email"
+        [(ngModel)]="searchText"
+        (input)="applyFilters()"
+        class="search-input"
+      />
+    </div>
+
+    <div *ngIf="!loading && wallets.length === 0" class="empty-state">
+      <h3>No wallets found</h3>
+    </div>
+
+    <div *ngIf="!loading && wallets.length > 0" class="table-card">
+      <table class="product-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Email</th>
+            <th>Total Balance</th>
+            <th>Available</th>
+            <th>Blocked</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let w of filteredWallets">
+            <td>{{ w.userNom }}</td>
+            <td>{{ w.userEmail }}</td>
+            <td>{{ w.soldeTotale }} DT</td>
+            <td>{{ w.soldeDisponible }} DT</td>
+            <td>{{ w.soldeBloque }} DT</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

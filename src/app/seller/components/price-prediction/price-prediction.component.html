@@ -1,0 +1,223 @@
+<div class="seller-content">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <div>
+      <h1>Price Prediction</h1>
+      <p>AI-powered agricultural market forecasting</p>
+    </div>
+    <div class="powered-badge">
+      Powered by AgriSpark AI
+    </div>
+  </div>
+
+  <!-- ERROR CONNEXION -->
+  <div *ngIf="error && !result" class="alert-error">
+    {{ error }}
+  </div>
+
+  <!-- FORM -->
+  <div class="prediction-layout" *ngIf="!result">
+
+    <div class="form-card">
+      <h3 class="form-section-title">Market Parameters</h3>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Country</label>
+          <select [(ngModel)]="form.area_name">
+            <option value="">Select a country</option>
+            <option *ngFor="let c of countries" [value]="c">{{ c }}</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Agricultural Product</label>
+          <select [(ngModel)]="form.item_name">
+            <option value="">Select a product</option>
+            <option *ngFor="let i of items" [value]="i">{{ i }}</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Base Year</label>
+          <input type="number" [(ngModel)]="form.base_year"
+                 min="1991" max="2024" placeholder="2023"/>
+          <span class="form-hint">Last year with known data</span>
+        </div>
+
+        <div class="form-group">
+          <label>Prediction Horizon</label>
+          <select [(ngModel)]="form.num_future">
+            <option [value]="1">1 year</option>
+            <option [value]="2">2 years</option>
+            <option [value]="3">3 years</option>
+            <option [value]="4">4 years</option>
+            <option [value]="5">5 years</option>
+          </select>
+          <span class="form-hint">How far to predict</span>
+        </div>
+      </div>
+
+      <div class="history-section">
+        <h3 class="form-section-title">Price History (USD)</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>{{ form.base_year - 2 }} Price</label>
+            <input type="number" [(ngModel)]="form.price_minus2"
+                   step="0.01" min="0" placeholder="Price 2 years ago"/>
+          </div>
+          <div class="form-group">
+            <label>{{ form.base_year - 1 }} Price</label>
+            <input type="number" [(ngModel)]="form.price_minus1"
+                   step="0.01" min="0" placeholder="Price last year"/>
+          </div>
+          <div class="form-group">
+            <label>{{ form.base_year }} Price (Reference)</label>
+            <input type="number" [(ngModel)]="form.base_price"
+                   step="0.01" min="0" placeholder="Current price"/>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-predict" (click)="predict()" [disabled]="loading">
+        <svg *ngIf="!loading" width="16" height="16" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+          <polyline points="17 6 23 6 23 12"/>
+        </svg>
+        {{ loading ? 'Analyzing market data...' : 'Run Prediction' }}
+      </button>
+    </div>
+
+    <!-- INFO PANEL -->
+    <div class="info-panel">
+      <h3>How it works</h3>
+      <div class="info-step" *ngFor="let step of [
+        {n:'1', t:'Enter historical prices', d:'Provide 3 years of price data for your product'},
+        {n:'2', t:'AI analyzes trends', d:'Our model uses FAO data and temporal regression'},
+        {n:'3', t:'Get market forecast', d:'Receive price predictions with strategic recommendations'}
+      ]">
+        <div class="step-number">{{ step.n }}</div>
+        <div>
+          <div class="step-title">{{ step.t }}</div>
+          <div class="step-desc">{{ step.d }}</div>
+        </div>
+      </div>
+
+      <div class="info-note">
+        Data source: FAO agricultural price database. Model trained on 1991-2023 historical data.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RESULTS -->
+  <div *ngIf="result" class="results-section">
+
+    <!-- RESULT HEADER -->
+    <div class="result-header">
+      <div>
+        <h2>{{ result.item }} — {{ result.country }}</h2>
+        <p>{{ result.base_year }} → {{ result.base_year + result.predictions.length }}</p>
+      </div>
+      <div class="result-header-right">
+        <div class="trend-badge" [style.background]="getTrendColor()">
+          {{ getTrendLabel() }}
+          {{ result.variation_totale >= 0 ? '+' : '' }}{{ result.variation_totale }}%
+        </div>
+        <button class="btn-reset" (click)="reset()">New Prediction</button>
+      </div>
+    </div>
+
+    <!-- KPI ROW -->
+    <div class="kpi-row">
+      <div class="kpi-box">
+        <span class="kpi-label">Base Price</span>
+        <span class="kpi-value">{{ result.base_price }} USD</span>
+        <span class="kpi-sub">{{ result.base_year }} reference</span>
+      </div>
+      <div class="kpi-box">
+        <span class="kpi-label">Final Predicted Price</span>
+        <span class="kpi-value green">
+          {{ result.predictions[result.predictions.length - 1].price }} USD
+        </span>
+        <span class="kpi-sub">{{ result.base_year + result.predictions.length }}</span>
+      </div>
+      <div class="kpi-box">
+        <span class="kpi-label">Total Variation</span>
+        <span class="kpi-value" [style.color]="getTrendColor()">
+          {{ result.variation_totale >= 0 ? '+' : '' }}{{ result.variation_totale }}%
+        </span>
+        <span class="kpi-sub">over {{ result.predictions.length }} years</span>
+      </div>
+      <div class="kpi-box">
+        <span class="kpi-label">Global Trend</span>
+        <span class="kpi-value" [style.color]="getTrendColor()">
+          {{ getTrendLabel() }}
+        </span>
+        <span class="kpi-sub">market outlook</span>
+      </div>
+    </div>
+
+    <!-- TIMELINE -->
+    <div class="timeline-card">
+      <h3>Price Timeline</h3>
+      <div class="timeline">
+
+        <!-- Base year -->
+        <div class="timeline-item">
+          <div class="timeline-year base">{{ result.base_year }}</div>
+          <div class="timeline-bar-wrap">
+            <div class="timeline-bar base"
+                 [style.width]="'60%'">
+            </div>
+          </div>
+          <div class="timeline-price">{{ result.base_price }} USD</div>
+          <div class="timeline-badge ref">Reference</div>
+        </div>
+
+        <!-- Predictions -->
+        <div *ngFor="let p of result.predictions; let i = index"
+             class="timeline-item">
+          <div class="timeline-year"
+               [class.up]="result.variations[i] > 0"
+               [class.down]="result.variations[i] < 0">
+            {{ p.year }}
+          </div>
+          <div class="timeline-bar-wrap">
+            <div class="timeline-bar"
+                 [class.up]="result.variations[i] > 0"
+                 [class.down]="result.variations[i] < 0"
+                 [style.width]="(40 + Math.abs(result.variations[i])) + '%'">
+            </div>
+          </div>
+          <div class="timeline-price">{{ p.price }} USD</div>
+          <div class="timeline-badge"
+               [class.up]="result.variations[i] > 0"
+               [class.down]="result.variations[i] < 0">
+            {{ result.variations[i] >= 0 ? '+' : '' }}{{ result.variations[i] }}%
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RECOMMENDATION -->
+    <div class="recommendation-card" [style.border-color]="getTrendColor()">
+      <div class="rec-icon" [style.background]="getTrendColor()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+             stroke="white" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      </div>
+      <div>
+        <div class="rec-title">AgriHub Strategic Recommendation</div>
+        <div class="rec-text">{{ getRecommendation() }}</div>
+      </div>
+    </div>
+
+  </div>
+</div>

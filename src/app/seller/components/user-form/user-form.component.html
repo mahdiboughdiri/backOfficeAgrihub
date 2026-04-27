@@ -1,0 +1,461 @@
+<div class="dashboard-layout">
+  <div class="seller-content">
+    <div class="page-header">
+      <div>
+        <h1>{{ isEditMode ? "Edit User" : "Add New User" }}</h1>
+        <p>
+          {{
+            isEditMode
+              ? "Update business profile fields"
+              : "Fill in the details to create a new business user"
+          }}
+        </p>
+      </div>
+      <button class="btn btn-secondary" (click)="cancel()">
+        Back to Users
+      </button>
+    </div>
+
+    <div *ngIf="message" [class]="'alert alert-' + messageType">
+      {{ message }}
+    </div>
+
+    <div *ngIf="loading" class="loading">
+      <span>Loading user...</span>
+    </div>
+
+    <div *ngIf="!loading" class="form-card">
+      <div class="form-group">
+        <label>
+          Username
+          <span class="required">*</span>
+        </label>
+
+        <input
+          *ngIf="!isEditMode"
+          type="text"
+          [(ngModel)]="createRequest.username"
+          (ngModelChange)="clearFieldError('username')"
+          placeholder="Enter username"
+          [class.input-valid]="
+            createRequest.username && createRequest.username.trim() !== ''
+          "
+          [class.input-error]="isUsernameInvalid()"
+        />
+
+        <input
+          *ngIf="isEditMode"
+          type="text"
+          [value]="originalUser?.username || ''"
+          disabled
+        />
+
+        <span class="error-msg" *ngIf="isUsernameInvalid()">
+          {{ getFieldError("username") }}
+        </span>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>
+            Email
+            <span class="required" *ngIf="!isEditMode">*</span>
+          </label>
+
+          <input
+            *ngIf="!isEditMode"
+            type="email"
+            [(ngModel)]="createRequest.email"
+            (ngModelChange)="clearFieldError('email')"
+            placeholder="Enter email"
+            [class.input-error]="isEmailInvalid()"
+          />
+
+          <input
+            *ngIf="isEditMode"
+            type="email"
+            [value]="originalUser?.email || ''"
+            disabled
+          />
+
+          <span class="error-msg" *ngIf="isEmailInvalid()">
+            {{ getFieldError("email") }}
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label>
+            Full Name
+            <span class="required">*</span>
+          </label>
+
+          <input
+            *ngIf="!isEditMode"
+            type="text"
+            [(ngModel)]="createRequest.fullName"
+            (ngModelChange)="clearFieldError('fullName')"
+            placeholder="Enter full name"
+            [class.input-error]="isFullNameInvalid()"
+          />
+
+          <input
+            *ngIf="isEditMode"
+            type="text"
+            [(ngModel)]="updateRequest.fullName"
+            (ngModelChange)="clearFieldError('fullName')"
+            placeholder="Enter full name"
+            [class.input-error]="isFullNameInvalid()"
+          />
+
+          <span class="error-msg" *ngIf="isFullNameInvalid()">
+            {{ getFieldError("fullName") }}
+          </span>
+        </div>
+      </div>
+
+      <div *ngIf="!isEditMode" class="form-group">
+        <label>
+          Temporary Password
+          <span class="required">*</span>
+        </label>
+        <input
+          type="password"
+          [(ngModel)]="createRequest.temporaryPassword"
+          (ngModelChange)="clearFieldError('temporaryPassword')"
+          placeholder="Enter temporary password"
+          [class.input-error]="isTemporaryPasswordInvalid()"
+        />
+        <small class="helper-text">
+          Use at least 8 characters with uppercase, lowercase, a number, and a
+          special character.
+        </small>
+        <span class="error-msg" *ngIf="isTemporaryPasswordInvalid()">
+          {{ getFieldError("temporaryPassword") }}
+        </span>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>
+            Phone
+            <span class="required">*</span>
+          </label>
+
+          <input
+            *ngIf="!isEditMode"
+            type="text"
+            [(ngModel)]="createRequest.phone"
+            (ngModelChange)="clearFieldError('phone')"
+            placeholder="Enter phone number"
+            [class.input-error]="isPhoneInvalid()"
+          />
+
+          <input
+            *ngIf="isEditMode"
+            type="text"
+            [(ngModel)]="updateRequest.phone"
+            (ngModelChange)="clearFieldError('phone')"
+            placeholder="Enter phone number"
+            [class.input-error]="isPhoneInvalid()"
+          />
+
+          <span class="error-msg" *ngIf="isPhoneInvalid()">
+            {{ getFieldError("phone") }}
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label>
+            User Type
+            <span class="required">*</span>
+          </label>
+
+          <select
+            *ngIf="!isEditMode"
+            [(ngModel)]="createRequest.userType"
+            (ngModelChange)="clearFieldError('userType')"
+            [class.input-error]="hasFieldError('userType')"
+          >
+            <option *ngFor="let type of userTypes" [value]="type">
+              {{ type }}
+            </option>
+          </select>
+
+          <select
+            *ngIf="isEditMode"
+            [(ngModel)]="updateRequest.userType"
+            (ngModelChange)="clearFieldError('userType')"
+            [class.input-error]="hasFieldError('userType')"
+          >
+            <option *ngFor="let type of userTypes" [value]="type">
+              {{ type }}
+            </option>
+          </select>
+
+          <span class="error-msg" *ngIf="hasFieldError('userType')">
+            {{ getFieldError("userType") }}
+          </span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>
+          Address
+          <span class="required">*</span>
+        </label>
+
+        <textarea
+          *ngIf="!isEditMode"
+          [(ngModel)]="createRequest.address"
+          (ngModelChange)="clearFieldError('address')"
+          rows="3"
+          placeholder="Enter address"
+          [class.input-error]="isAddressInvalid()"
+        ></textarea>
+
+        <textarea
+          *ngIf="isEditMode"
+          [(ngModel)]="updateRequest.address"
+          (ngModelChange)="clearFieldError('address')"
+          rows="3"
+          placeholder="Enter address"
+          [class.input-error]="isAddressInvalid()"
+        ></textarea>
+
+        <span class="error-msg" *ngIf="isAddressInvalid()">
+          {{ getFieldError("address") }}
+        </span>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>
+            Region
+            <span class="required">*</span>
+          </label>
+
+          <input
+            *ngIf="!isEditMode"
+            type="text"
+            [(ngModel)]="createRequest.region"
+            (ngModelChange)="clearFieldError('region')"
+            placeholder="Enter region or governorate"
+            [class.input-error]="isRegionInvalid()"
+          />
+
+          <input
+            *ngIf="isEditMode"
+            type="text"
+            [(ngModel)]="updateRequest.region"
+            (ngModelChange)="clearFieldError('region')"
+            placeholder="Enter region or governorate"
+            [class.input-error]="isRegionInvalid()"
+          />
+
+          <span class="error-msg" *ngIf="isRegionInvalid()">
+            {{ getFieldError("region") }}
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label>Organization Name</label>
+
+          <input
+            *ngIf="!isEditMode"
+            type="text"
+            [(ngModel)]="createRequest.organizationName"
+            (ngModelChange)="clearFieldError('organizationName')"
+            placeholder="Optional organization or business name"
+            [class.input-error]="hasFieldError('organizationName')"
+          />
+
+          <input
+            *ngIf="isEditMode"
+            type="text"
+            [(ngModel)]="updateRequest.organizationName"
+            (ngModelChange)="clearFieldError('organizationName')"
+            placeholder="Optional organization or business name"
+            [class.input-error]="hasFieldError('organizationName')"
+          />
+
+          <span class="error-msg" *ngIf="hasFieldError('organizationName')">
+            {{ getFieldError("organizationName") }}
+          </span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>
+          Activity Description
+          <span class="required">*</span>
+        </label>
+
+        <textarea
+          *ngIf="!isEditMode"
+          [(ngModel)]="createRequest.activityDescription"
+          (ngModelChange)="clearFieldError('activityDescription')"
+          rows="5"
+          placeholder="Describe what this user does, where they operate, and how they use AgriHub."
+          [class.input-error]="isActivityDescriptionInvalid()"
+        ></textarea>
+
+        <textarea
+          *ngIf="isEditMode"
+          [(ngModel)]="updateRequest.activityDescription"
+          (ngModelChange)="clearFieldError('activityDescription')"
+          rows="5"
+          placeholder="Describe what this user does, where they operate, and how they use AgriHub."
+          [class.input-error]="isActivityDescriptionInvalid()"
+        ></textarea>
+
+        <small class="helper-text">
+          Ask for enough operational detail so admins can review the account
+          with context.
+        </small>
+
+        <span class="error-msg" *ngIf="isActivityDescriptionInvalid()">
+          {{ getFieldError("activityDescription") }}
+        </span>
+      </div>
+
+      <div *ngIf="isEditMode" class="form-row">
+        <div class="form-group">
+          <label>Created At</label>
+          <input type="text" [value]="originalUser?.createdAt || ''" disabled />
+        </div>
+
+        <div class="form-group">
+          <label>Onboarding Status</label>
+          <input
+            type="text"
+            [value]="
+              originalUser?.onboardingCompleted ? 'Completed' : 'Pending'
+            "
+            disabled
+          />
+        </div>
+      </div>
+
+      <div *ngIf="isEditMode" class="ai-panel">
+        <div class="ai-panel__header">
+          <div>
+            <h3>AI Review</h3>
+            <p>
+              Review the current form values before saving, then rely on the
+              saved review after update.
+            </p>
+          </div>
+          <button
+            class="btn btn-secondary"
+            type="button"
+            (click)="rerunAiReview()"
+          >
+            Review Current Form
+          </button>
+        </div>
+
+        <div *ngIf="aiLoading" class="loading-inline">Reviewing profile...</div>
+        <div *ngIf="!aiLoading && !aiReview" class="ai-empty">
+          No saved AI review yet. Review the current form or update the user to
+          store one.
+        </div>
+
+        <div *ngIf="!aiLoading && aiReview" class="ai-review-grid">
+          <div class="ai-metric">
+            <span>Readiness</span>
+            <strong>{{ aiReview.readinessScore ?? 0 }}/100</strong>
+          </div>
+          <div class="ai-metric">
+            <span>Risk</span>
+            <strong>{{ aiReview.riskScore ?? 0 }}/100</strong>
+          </div>
+          <div class="ai-metric">
+            <span>Status</span>
+            <strong>{{ aiReview.recommendation }}</strong>
+          </div>
+        </div>
+
+        <div *ngIf="aiReview" class="ai-source">
+          Source: <strong>{{ aiReview.modelName }}</strong>
+        </div>
+
+        <p *ngIf="aiReview" class="ai-summary">{{ aiReview.summary }}</p>
+
+        <div *ngIf="aiReview" class="ai-columns">
+          <div class="ai-box">
+            <h4>Flags</h4>
+            <div *ngIf="aiReview.flags.length === 0" class="ai-empty">
+              No important flags.
+            </div>
+            <div *ngFor="let flag of aiReview.flags" class="ai-chip-row">
+              <span class="ai-chip" [attr.data-severity]="flag.severity">{{
+                flag.severity
+              }}</span>
+              <span>{{ flag.message }}</span>
+            </div>
+          </div>
+
+          <div class="ai-box">
+            <h4>Suggestions</h4>
+            <div *ngIf="aiReview.suggestions.length === 0" class="ai-empty">
+              No suggestions.
+            </div>
+            <div
+              *ngFor="let suggestion of aiReview.suggestions"
+              class="ai-suggestion"
+            >
+              <strong>{{ suggestion.field }}</strong>
+              <p>{{ suggestion.message }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="ai-box">
+          <div class="ai-box__header">
+            <h4>Duplicate candidates</h4>
+            <span *ngIf="duplicateScan">{{
+              duplicateScan.candidateCount
+            }}</span>
+          </div>
+
+          <div *ngIf="duplicatesLoading" class="loading-inline">
+            Scanning for similar accounts...
+          </div>
+          <div
+            *ngIf="!duplicatesLoading && duplicateScan?.candidateCount === 0"
+            class="ai-empty"
+          >
+            No similar accounts detected.
+          </div>
+          <div
+            *ngIf="!duplicatesLoading && duplicateScan?.candidateCount"
+            class="duplicate-list"
+          >
+            <div
+              *ngFor="let candidate of duplicateScan?.candidates"
+              class="duplicate-card"
+            >
+              <div>
+                <strong>{{ candidate.username }}</strong>
+                <p>{{ candidate.email }}</p>
+              </div>
+              <span class="badge badge-orphan"
+                >Score {{ candidate.matchScore }}</span
+              >
+              <ul>
+                <li *ngFor="let reason of candidate.reasons">{{ reason }}</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-secondary" (click)="cancel()">Cancel</button>
+        <button class="btn btn-primary" (click)="save()">
+          {{ isEditMode ? "Update User" : "Add User" }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

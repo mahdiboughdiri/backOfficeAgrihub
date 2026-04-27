@@ -1,0 +1,124 @@
+<div class="seller-content">
+
+  <div class="page-header">
+    <div>
+      <h1>My Coupons</h1>
+      <p>{{ coupons.length }} coupons created</p>
+    </div>
+    <button class="btn-create" (click)="showForm = !showForm">
+      {{ showForm ? '✕ Cancel' : '+ New Coupon' }}
+    </button>
+  </div>
+
+  <div *ngIf="message" [class]="'alert alert-' + messageType">
+    {{ message }}
+  </div>
+
+  <!-- FORM -->
+  <div *ngIf="showForm" class="coupon-form">
+    <h3>Create Coupon</h3>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Code</label>
+        <div class="code-input">
+          <input type="text"
+                 [(ngModel)]="newCoupon.code"
+                 placeholder="ex: MIEL20"
+                 style="text-transform:uppercase"/>
+          <button class="btn-generate" (click)="generateCode()">
+            🎲 Generate
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Type</label>
+        <select [(ngModel)]="newCoupon.type">
+          <option value="PERCENT">Percentage (%)</option>
+          <option value="FIXED">Fixed amount (DT)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Value</label>
+        <input type="number"
+               [(ngModel)]="newCoupon.value"
+               [placeholder]="newCoupon.type === 'PERCENT' ? 'ex: 10 (%)' : 'ex: 5 (DT)'"
+               min="1"/>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Scope</label>
+        <select [(ngModel)]="newCoupon.scope">
+          <option value="ALL_PRODUCTS">All my products</option>
+          <option value="SPECIFIC_PRODUCT">Specific product</option>
+        </select>
+      </div>
+
+      <div class="form-group" *ngIf="newCoupon.scope === 'SPECIFIC_PRODUCT'">
+        <label>Product ID</label>
+        <input type="number" [(ngModel)]="newCoupon.productId" placeholder="Product ID"/>
+      </div>
+
+      <div class="form-group">
+        <label>Expiry Date</label>
+        <input type="datetime-local" [(ngModel)]="newCoupon.expiresAt"/>
+      </div>
+
+      <div class="form-group">
+        <label>Usage Limit</label>
+        <input type="number" [(ngModel)]="newCoupon.usageLimit" min="1"/>
+      </div>
+    </div>
+
+    <button class="btn-save" (click)="createCoupon()">
+      ✅ Create Coupon
+    </button>
+  </div>
+
+  <!-- LIST -->
+  <div *ngIf="loading" class="loading">⏳ Loading...</div>
+
+  <div *ngIf="!loading && coupons.length === 0 && !showForm" class="empty-state">
+    <div class="empty-icon">🎫</div>
+    <h3>No coupons yet</h3>
+    <p>Create your first coupon to attract buyers</p>
+  </div>
+
+  <div class="coupons-grid" *ngIf="!loading && coupons.length > 0">
+    <div *ngFor="let c of coupons"
+         class="coupon-card"
+         [class.inactive]="!c.active">
+
+      <div class="coupon-left">
+        <div class="coupon-code">{{ c.code }}</div>
+        <div class="coupon-meta">
+          <span class="tag">
+            {{ c.type === 'PERCENT' ? c.value + '%' : c.value + ' DT' }} off
+          </span>
+          <span class="tag-scope">
+            {{ c.scope === 'ALL_PRODUCTS' ? 'All products' : 'Product #' + c.productId }}
+          </span>
+        </div>
+        <div class="coupon-usage">
+          {{ c.usageCount }} / {{ c.usageLimit }} uses
+          <span *ngIf="c.expiresAt"> · Expires {{ c.expiresAt | date:'dd/MM/yyyy' }}</span>
+        </div>
+      </div>
+
+      <div class="coupon-right">
+        <span [class]="'status-badge ' + (c.active ? 'active' : 'inactive')">
+          {{ c.active ? 'Active' : 'Inactive' }}
+        </span>
+        <button class="btn-toggle-coupon" (click)="toggle(c)">
+          {{ c.active ? 'Deactivate' : 'Activate' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+</div>

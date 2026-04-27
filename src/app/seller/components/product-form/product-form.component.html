@@ -1,0 +1,303 @@
+<div class="seller-content">
+
+  <div class="page-header">
+    <div>
+      <h1>{{ isEditMode ? 'Edit Product' : 'Add New Product' }}</h1>
+      <p>{{ isEditMode ? 'Update your product details' : 'Fill in the details to list a new product' }}</p>
+    </div>
+    <button class="btn btn-secondary" (click)="cancel()">
+      Back to Products
+    </button>
+  </div>
+
+  <div *ngIf="message" [class]="'alert alert-' + messageType">
+    {{ message }}
+  </div>
+
+  <div *ngIf="loading" class="loading">Loading product...</div>
+
+  <div *ngIf="!loading" class="form-card">
+
+    <!-- Product Name -->
+    <div class="form-group">
+      <label>Product Name <span class="required">*</span></label>
+      <input type="text"
+             [(ngModel)]="product.name"
+             placeholder="ex: Miel de Thym"
+             [class.input-valid]="product.name && product.name.trim() !== ''"
+             [class.input-error]="isNameInvalid()"/>
+      <span class="error-msg" *ngIf="isNameInvalid()">Product name is required</span>
+    </div>
+
+    <!-- Description -->
+<div class="form-group">
+  <label>Description</label>
+  <div class="description-header">
+    <span class="hint">Optional — helps buyers know more about your product</span>
+    <button type="button"
+            class="btn-ai"
+            (click)="generateDescription()"
+            [disabled]="generatingDescription">
+      {{ generatingDescription ? '⏳ Generating...' : '✨ Generate with AI' }}
+    </button>
+  </div>
+  <textarea [(ngModel)]="product.description"
+            placeholder="Describe your product or click Generate with AI..."
+            rows="3"></textarea>
+</div>
+
+    <!-- Price + Unit -->
+    <div class="form-row">
+      <div class="form-group">
+  <label>Price (DT) <span class="required">*</span></label>
+  <div class="price-input-wrap">
+    <input type="number"
+           [(ngModel)]="product.price"
+           placeholder="0.00"
+           min="0.1" step="0.5"
+           [class.input-valid]="product.price && product.price > 0"
+           [class.input-error]="isPriceInvalid()"/>
+    <button type="button" class="btn-market-price"
+            (click)="goToPricePrediction()"
+            title="Check market price forecast">
+      AI Price Check
+    </button>
+  </div>
+  <span class="error-msg" *ngIf="isPriceInvalid()">Price must be greater than 0</span>
+</div>
+
+      <div class="form-group">
+        <label>Unit <span class="required">*</span></label>
+        <select [(ngModel)]="product.unit"
+                [class.input-valid]="product.unit && product.unit !== ''"
+                [class.input-error]="isUnitInvalid()">
+          <option value="">Select unit</option>
+          <option value="kg">kg</option>
+          <option value="litre">litre</option>
+          <option value="pot">pot</option>
+          <option value="piece">piece</option>
+          <option value="boite">boite</option>
+          <option value="bouquet">bouquet</option>
+        </select>
+        <span class="error-msg" *ngIf="isUnitInvalid()">Please select a unit</span>
+      </div>
+    </div>
+
+    <!-- Stock + Category -->
+    <div class="form-row">
+      <div class="form-group">
+        <label>Stock Quantity <span class="required">*</span></label>
+        <input type="number"
+               [(ngModel)]="product.stockQuantity"
+               placeholder="0" min="0"
+               [class.input-valid]="product.stockQuantity >= 0"
+               [class.input-error]="isStockInvalid()"/>
+        <span class="error-msg" *ngIf="isStockInvalid()">Stock cannot be negative</span>
+        <span class="hint" *ngIf="!isStockInvalid()">Current available quantity</span>
+      </div>
+
+      <div class="form-group">
+        <label>Category <span class="required">*</span></label>
+        <select (change)="onCategoryChange($event)"
+                [class.input-valid]="product.category?.id && product.category?.id !== 0"
+                [class.input-error]="isCategoryInvalid()">
+          <option value="0">Select category</option>
+          <option *ngFor="let c of categories"
+                  [value]="c.id"
+                  [selected]="product.category?.id === c.id">
+            {{ c.name }}
+          </option>
+        </select>
+        <span class="error-msg" *ngIf="isCategoryInvalid()">Please select a category</span>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="form-group">
+      <label>Status</label>
+      <select [(ngModel)]="product.status">
+        <option value="ACTIVE">Active — visible to buyers</option>
+        <option value="INACTIVE">Inactive — hidden from buyers</option>
+        <option value="OUT_OF_STOCK">Out of Stock</option>
+      </select>
+    </div>
+
+    <!-- Bio + Certified -->
+<div class="form-row checkbox-row">
+<div class="cert-badges-row">
+
+  <!-- isBio — secondaire, simple -->
+  <div class="bio-check" [class.checked]="product.isBio">
+    <input type="checkbox" id="isBio" [(ngModel)]="product.isBio"/>
+    <label for="isBio">
+      <span class="bio-check-icon">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.5">
+          <polyline *ngIf="product.isBio" points="20 6 9 17 4 12"/>
+        </svg>
+      </span>
+      <div>
+        <strong>Bio</strong>
+        <span>Seller declaration</span>
+      </div>
+    </label>
+  </div>
+
+  <!-- isCertified — principal, mis en avant -->
+  <div class="cert-check" [class.checked]="product.isCertified">
+    <input type="checkbox" id="isCertified" [(ngModel)]="product.isCertified"/>
+    <label for="isCertified">
+      <span class="cert-check-icon">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.5">
+          <polyline *ngIf="product.isCertified" points="20 6 9 17 4 12"/>
+        </svg>
+      </span>
+      <div>
+        <strong>Official Certification</strong>
+        <span>Verified by AI + USDA — adds trust badge on marketplace</span>
+      </div>
+      <span class="cert-check-badge">AI Verified</span>
+    </label>
+  </div>
+
+</div>
+
+<div class="cert-upload-section" *ngIf="product.isCertified && productId">
+  <div class="cert-header">
+    <span class="cert-title">Certification Document</span>
+    <span class="cert-badge" [class]="'cert-badge-' + certStatus.toLowerCase()">
+      {{ certStatus === 'NOT_SUBMITTED' ? 'Not submitted' : certStatus }}
+    </span>
+  </div>
+
+  <!-- Upload zone -->
+  <div *ngIf="certStatus !== 'VERIFIED'" class="cert-upload-box">
+    <input type="file" id="cert-file" accept=".pdf,.jpg,.jpeg,.png"
+           (change)="onCertFileSelected($event)" hidden/>
+    <label for="cert-file" class="cert-upload-label">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      {{ selectedCertFile ? selectedCertFile.name : 'Upload certification (PDF or image)' }}
+    </label>
+    <button class="btn-verify" (click)="uploadCertification()"
+            *ngIf="selectedCertFile && !certLoading"
+            [disabled]="certLoading">
+      Verify with AI
+    </button>
+  </div>
+
+  <!-- STEPS ANIMATION -->
+  <div class="cert-steps" *ngIf="certLoading || certResult">
+    <div *ngFor="let step of verificationSteps"
+         class="cert-step"
+         [class.step-idle]="step.status === 'idle'"
+         [class.step-loading]="step.status === 'loading'"
+         [class.step-done]="step.status === 'done'"
+         [class.step-error]="step.status === 'error'">
+
+      <!-- Icon -->
+      <div class="step-icon">
+        <svg *ngIf="step.status === 'idle'" width="14" height="14"
+             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+        </svg>
+        <div *ngIf="step.status === 'loading'" class="step-spinner"></div>
+        <svg *ngIf="step.status === 'done'" width="14" height="14"
+             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <svg *ngIf="step.status === 'error'" width="14" height="14"
+             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </div>
+
+      <span class="step-label">{{ step.label }}</span>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+<div *ngIf="certResult && !certLoading" class="cert-result-impact">
+  <div class="cert-result-icon"
+       [class.icon-verified]="certResult.status === 'VERIFIED'"
+       [class.icon-rejected]="certResult.status === 'REJECTED'"
+       [class.icon-uncertain]="certResult.status === 'UNCERTAIN'">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="2">
+      <polyline *ngIf="certResult.status === 'VERIFIED'" points="20 6 9 17 4 12"/>
+      <line *ngIf="certResult.status === 'REJECTED'" x1="18" y1="6" x2="6" y2="18"/>
+      <line *ngIf="certResult.status === 'REJECTED'" x1="6" y1="6" x2="18" y2="18"/>
+      <circle *ngIf="certResult.status === 'UNCERTAIN'" cx="12" cy="12" r="10"/>
+      <line *ngIf="certResult.status === 'UNCERTAIN'" x1="12" y1="8" x2="12" y2="12"/>
+    </svg>
+  </div>
+  <div class="cert-result-main">
+    <span class="cert-result-label">{{ certResult.status }}</span>
+    <span class="cert-confidence-pill">{{ certResult.confidence }}% confidence</span>
+  </div>
+  <p class="cert-result-reason">{{ certResult.reason }}</p>
+  <div class="cert-extracted-wrap" *ngIf="certResult.extractedText">
+    <span class="cert-detail-label">Text extracted by OCR</span>
+    <span class="cert-extracted">{{ certResult.extractedText | slice:0:150 }}...</span>
+  </div>
+</div>
+
+  <!-- VERIFIED STATE -->
+  <div *ngIf="certStatus === 'VERIFIED' && !certResult" class="cert-verified-state">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="2.5">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+    Certification verified by AI + USDA Organic database
+  </div>
+</div>
+
+<div class="cert-info-msg" *ngIf="product.isCertified && !productId">
+  Save the product first to enable certification upload.
+</div>
+
+
+    </div>
+
+    <!-- SECTION IMAGES — toujours visible en création, mais désactivée tant que pas de productId -->
+<div class="image-upload-section" [class.disabled]="!productId">
+  <div class="section-header">
+    <h3>Product Images</h3>
+    <span class="image-count" *ngIf="productId">{{ imageCount }} / 5 images</span>
+    <span class="image-count" *ngIf="!productId">0 / 5 images</span>
+  </div>
+
+  <!-- Message pour mode création sans ID -->
+  <div *ngIf="!productId" class="info-box info-box-warning">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10"/>
+      <line x1="12" y1="8" x2="12" y2="12"/>
+      <line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+    <span>Save the product first to enable image upload</span>
+  </div>
+
+  <!-- Composant d'upload (activé seulement quand productId existe) -->
+  <div *ngIf="productId">
+    <app-product-image-upload [productId]="productId"></app-product-image-upload>
+  </div>
+</div>
+
+    <!-- Form Actions -->
+    <div class="form-actions">
+      <button class="btn btn-secondary" (click)="cancel()">Cancel</button>
+      <button class="btn btn-primary"
+              (click)="save()"
+              [class.btn-disabled]="submitted && !isFormValid()">
+        {{ isEditMode ? 'Update Product' : 'Save & Add Images' }}
+      </button>
+    </div>
+
+  </div>
+</div>
